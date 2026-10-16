@@ -1657,7 +1657,8 @@
                 <div class="form-group">
                     <label class="form-label">Mã Pallet*</label>
                     <div class="form-input-wrapper">
-                        <input type="text" id="inpPallet" class="form-input" placeholder="Quét QR Pallet...">
+                        <input type="text" id="inpPallet" class="form-input" placeholder="Quét QR Pallet..."
+                            oninput="calculateWeightAndCheckLevel()" onchange="calculateWeightAndCheckLevel()">
                         <span class="material-icons-outlined input-icon"
                             onclick="openScanner('pallet')">qr_code_scanner</span>
                     </div>
@@ -1668,7 +1669,8 @@
                     <label class="form-label">Mã Sản Phẩm*</label>
                     <div class="form-input-wrapper">
                         <input type="text" id="inpProductCode" class="form-input" placeholder="Nhập mã để tìm..."
-                            oninput="handleCodeSearch(this.value)" onfocus="handleCodeSearch(this.value)">
+                            oninput="handleCodeSearch(this.value); calculateWeightAndCheckLevel();"
+                            onchange="calculateWeightAndCheckLevel()" onfocus="handleCodeSearch(this.value)">
                     </div>
                     <div id="codeSuggestions"
                         style="display: none; background: #252b45; border: 1px solid var(--primary); margin-top: 2px; border-radius: 10px; position: absolute; top: 100%; left: 0; right: 0; z-index: 1050; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-height: 220px; overflow-y: auto;">
@@ -1718,12 +1720,38 @@
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px;">
                     <div class="form-group">
                         <label class="form-label">Số Lượng*</label>
-                        <input type="number" id="inpQty" class="form-input"
-                            style="color: var(--primary); font-weight: bold;">
+                        <input type="number" id="inpQty" class="form-input" oninput="calculateWeightAndCheckLevel()"
+                            onchange="calculateWeightAndCheckLevel()" style="color: var(--primary); font-weight: bold;">
                     </div>
                     <div class="form-group">
                         <label class="form-label">ĐVT</label>
                         <input type="text" id="inpUnit" class="form-input">
+                    </div>
+                </div>
+
+                <!-- Row: Total Weight & Capacity Warning -->
+                <div class="form-group">
+                    <label class="form-label"
+                        style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Tổng Trọng Lượng Pallet</span>
+                        <span id="lblWeightDetail"
+                            style="font-size: 11px; color: var(--text-gray); font-weight: normal;"></span>
+                    </label>
+                    <div class="form-input-wrapper">
+                        <input type="text" id="inpTotalWeight" class="form-input" readonly
+                            placeholder="Tự động tính khi nhập số lượng & pallet..."
+                            style="font-weight: bold; background: rgba(255,255,255,0.05); color: var(--accent-green); transition: all 0.3s ease;">
+                        <span class="material-icons-outlined input-icon">scale</span>
+                    </div>
+                    <!-- Real-time Warning Banner -->
+                    <div id="weightWarningBanner"
+                        style="display: none; margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: rgba(255, 152, 0, 0.15); border: 1px solid var(--accent-orange); color: #ffb74d; font-size: 12px; line-height: 1.4; animation: fadeIn 0.3s ease;">
+                        <div
+                            style="display: flex; align-items: center; gap: 6px; font-weight: bold; margin-bottom: 4px; color: var(--accent-orange);">
+                            <span class="material-icons-outlined" style="font-size: 18px;">warning</span>
+                            <span>CẢNH BÁO VƯỢT TẢI TRỌNG TẦNG!</span>
+                        </div>
+                        <div id="weightWarningText" style="color: #fff;"></div>
                     </div>
                 </div>
 
@@ -1758,7 +1786,7 @@
                     <span class="material-icons-outlined" style="font-size: 32px; color: white;">check</span>
                 </div>
                 <div class="confirm-title">XÁC NHẬN NHẬP</div>
-                <div class="confirm-subtitle">Vui lòng kiểm tra kỹ trước khi xác nhận</div>
+                <div class="confirm-subtitle">Vui lòng kiểm tra lại thông tin trước khi lưu</div>
             </div>
 
             <div class="confirm-content">
@@ -1797,6 +1825,12 @@
                     <div class="detail-row">
                         <div class="detail-label">Số lượng:</div>
                         <div id="receiptQty" class="detail-value highlight-green">...</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Tổng trọng lượng:</div>
+                        <div id="receiptWeight" class="detail-value" style="font-weight: 700; color: var(--primary);">
+                            ...</div>
                     </div>
 
                     <div class="detail-row">
@@ -2097,7 +2131,7 @@
                 style="width: 70px; height: 70px; background: var(--accent-orange); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
                 <span class="material-icons-outlined" style="font-size: 40px; color: white;">warning</span>
             </div>
-            <h3 style="margin: 0 0 10px; color: var(--text-light);">Cảnh Báo Lệch RF!</h3>
+            <h3 id="rfWarningTitle" style="margin: 0 0 10px; color: var(--text-light);">Cảnh Báo Nhập Hàng!</h3>
             <div id="rfWarningMsg"
                 style="color: var(--text-gray); font-size: 14px; margin-bottom: 20px; text-align: left; line-height: 1.5;">
                 <!-- Filled in JS -->
@@ -2119,7 +2153,8 @@
             <div id="reader"
                 style="width: 100%; height: 300px; background: #000; border-radius: 12px; overflow: hidden; margin-top: 15px; position: relative;">
             </div>
-            <div id="scannerStatus" style="text-align: center; margin-top: 15px; color: var(--text-gray); font-size: 13px; min-height: 20px; padding: 0 10px;">
+            <div id="scannerStatus"
+                style="text-align: center; margin-top: 15px; color: var(--text-gray); font-size: 13px; min-height: 20px; padding: 0 10px;">
                 Vui lòng đưa mã vào khung hình để quét
             </div>
             <button class="btn-import" onclick="closeScannerModal()"
@@ -2471,7 +2506,8 @@
                         spec: data.specification,
                         rackStd: data.rack_standard,
                         unit: data.unit,
-                        rf: data.rf || ""
+                        rf: data.rf || "",
+                        weight: parseFloat(data.weight) || 0
                     }
                 };
             } catch (e) {
@@ -2714,14 +2750,14 @@
             }
         }
 
-        async function validateImport(palletId, location, productCode) {
+        async function validateImport(palletId, location, productCode, qty, clientWeight) {
             try {
                 var duplicateCheck = await isPalletDuplicate(palletId, location);
 
                 const searchLoc = String(location).trim().toUpperCase();
                 const { data: locData, error: locErr } = await supabase
                     .from('rack_inventory')
-                    .select('rf')
+                    .select('rf, level_no')
                     .eq('location', searchLoc)
                     .maybeSingle();
 
@@ -2729,33 +2765,124 @@
                 var locationRf = locData ? String(locData.rf || '').trim() : '';
 
                 var productRf = "";
+                var productUnitWeight = 0;
                 if (productCode) {
                     const { data: prodData, error: prodErr } = await supabase
                         .from('products')
-                        .select('rf')
+                        .select('rf, weight')
                         .eq('product_code', String(productCode).trim())
                         .maybeSingle();
 
                     if (prodErr) throw prodErr;
-                    productRf = prodData ? String(prodData.rf || '').trim() : '';
+                    if (prodData) {
+                        productRf = String(prodData.rf || '').trim();
+                        productUnitWeight = parseFloat(prodData.weight) || 0;
+                    }
                 }
 
-                var rfMismatch = false;
-                var suggestedLocation = "";
+                // 1. Tính tổng tải trọng Pallet (Hàng + Vỏ Pallet)
+                var palletCode = String(palletId || '').trim().toUpperCase();
+                var palletTare = 0;
+                if (palletCode.startsWith('T')) palletTare = 25;
+                else if (palletCode.startsWith('K')) palletTare = 10;
 
+                var numQty = parseFloat(qty) || 0;
+                var calculatedWeight = (numQty * productUnitWeight) + palletTare;
+                var totalWeight = (typeof clientWeight === 'number' && clientWeight > 0) ? clientWeight : calculatedWeight;
+
+                // 2. Giới hạn tải trọng các tầng (kg)
+                var LEVEL_WEIGHT_LIMITS = {
+                    1: 99999, // Tầng 1: Tải trọng sàn, không giới hạn
+                    2: 1000,  // Tầng 2: Tối đa 1000 kg
+                    3: 1000,  // Tầng 3: Tối đa 1000 kg
+                    4: 800,   // Tầng 4: Tối đa 800 kg
+                    5: 500,   // Tầng 5: Tối đa 500 kg
+                    6: 500,   // Tầng 6: Tối đa 500 kg
+                    7: 500    // Tầng 7: Tối đa 500 kg
+                };
+
+                function parseLevelNumber(locStr, levelField) {
+                    if (levelField !== undefined && levelField !== null && levelField !== '') {
+                        var parsed = parseInt(levelField, 10);
+                        if (!isNaN(parsed) && parsed > 0) return parsed;
+                    }
+                    if (!locStr) return 1;
+                    var match = String(locStr).match(/T([0-9]+)/i);
+                    if (match) return parseInt(match[1], 10);
+                    var parts = String(locStr).split(/[-_]/);
+                    for (var i = parts.length - 1; i >= 0; i--) {
+                        var p = parts[i].trim();
+                        if (/^[1-9]$/.test(p) || /^0[1-9]$/.test(p)) {
+                            return parseInt(p, 10);
+                        }
+                    }
+                    return 1;
+                }
+
+                var currentLevel = parseLevelNumber(searchLoc, locData ? locData.level_no : null);
+                var currentLimit = LEVEL_WEIGHT_LIMITS[currentLevel] !== undefined ? LEVEL_WEIGHT_LIMITS[currentLevel] : (currentLevel > 7 ? 500 : 99999);
+
+                var rfMismatch = false;
                 if (productRf && locationRf && productRf.toLowerCase() !== locationRf.toLowerCase()) {
                     rfMismatch = true;
-                    const { data: suggData, error: suggErr } = await supabase
+                }
+
+                var weightOverload = false;
+                if (totalWeight > 0 && currentLimit < 90000 && totalWeight > currentLimit) {
+                    weightOverload = true;
+                }
+
+                var suggestedLocation = "";
+                var suggestedLevel = null;
+                var suggestedLimit = null;
+
+                // 3. Nếu Lệch RF hoặc Quá tải tầng: Tìm vị trí gợi ý tối ưu
+                if (rfMismatch || weightOverload) {
+                    var targetRf = productRf || locationRf;
+                    let query = supabase
                         .from('rack_inventory')
-                        .select('location')
-                        .or("status.ilike.trống,status.ilike.empty,status.is.null")
-                        .eq('rf', productRf)
+                        .select('location, level_no, rf')
+                        .or("status.ilike.trống,status.ilike.empty,status.is.null");
+
+                    if (targetRf) {
+                        query = query.eq('rf', targetRf);
+                    }
+
+                    const { data: suggData, error: suggErr } = await query
                         .order('location', { ascending: true })
-                        .limit(1);
+                        .limit(200);
 
                     if (suggErr) throw suggErr;
+
                     if (suggData && suggData.length > 0) {
-                        suggestedLocation = suggData[0].location;
+                        // Lọc các vị trí thỏa mãn giới hạn tải trọng của tầng
+                        var safeSlots = [];
+                        suggData.forEach(function (slot) {
+                            var lvl = parseLevelNumber(slot.location, slot.level_no);
+                            var maxL = LEVEL_WEIGHT_LIMITS[lvl] !== undefined ? LEVEL_WEIGHT_LIMITS[lvl] : (lvl > 7 ? 500 : 99999);
+                            if (totalWeight <= 0 || totalWeight <= maxL) {
+                                safeSlots.push({
+                                    location: slot.location,
+                                    level: lvl,
+                                    limit: maxL
+                                });
+                            }
+                        });
+
+                        if (safeSlots.length > 0) {
+                            // Quy tắc an toàn: Hàng nặng (>500kg) ưu tiên tầng thấp trước (T1 -> T2 -> T3...), sau đó xếp theo thứ tự mã vị trí
+                            if (totalWeight > 500) {
+                                safeSlots.sort(function (a, b) {
+                                    if (a.level !== b.level) {
+                                        return a.level - b.level;
+                                    }
+                                    return a.location.localeCompare(b.location);
+                                });
+                            }
+                            suggestedLocation = safeSlots[0].location;
+                            suggestedLevel = safeSlots[0].level;
+                            suggestedLimit = safeSlots[0].limit;
+                        }
                     }
                 }
 
@@ -2766,7 +2893,13 @@
                     rfMismatch: rfMismatch,
                     productRf: productRf,
                     locationRf: locationRf,
-                    suggestedLocation: suggestedLocation
+                    weightOverload: weightOverload,
+                    currentWeight: totalWeight,
+                    currentLevel: currentLevel,
+                    currentLimit: currentLimit,
+                    suggestedLocation: suggestedLocation,
+                    suggestedLevel: suggestedLevel,
+                    suggestedLimit: suggestedLimit
                 };
             } catch (e) {
                 return { success: false, message: e.message };
@@ -3260,7 +3393,8 @@
                         spec: row.specification || row.spec || '',
                         rackStd: row.rack_standard || row.rack_std || '',
                         unit: row.unit || '',
-                        rf: row.rf || ''
+                        rf: row.rf || '',
+                        weight: parseFloat(row.weight) || 0
                     };
                 });
             } catch (e) {
@@ -3288,7 +3422,8 @@
                         spec: row.specification || row.spec || '',
                         rackStd: row.rack_standard || row.rack_std || '',
                         unit: row.unit || '',
-                        rf: row.rf || ''
+                        rf: row.rf || '',
+                        weight: parseFloat(row.weight) || 0
                     };
                 });
             } catch (e) {
@@ -3316,7 +3451,8 @@
                         spec: row.specification || row.spec || '',
                         rackStd: row.rack_standard || row.rack_std || '',
                         unit: row.unit || '',
-                        rf: row.rf || ''
+                        rf: row.rf || '',
+                        weight: parseFloat(row.weight) || 0
                     };
                 });
             } catch (e) {
@@ -4822,6 +4958,17 @@
             }
 
             document.getElementById('inpLocation').value = loc;
+            currentProductWeight = 0;
+
+            var warnBanner = document.getElementById('weightWarningBanner');
+            if (warnBanner) warnBanner.style.display = 'none';
+            var lblDetail = document.getElementById('lblWeightDetail');
+            if (lblDetail) lblDetail.textContent = '';
+            var inpTotalW = document.getElementById('inpTotalWeight');
+            if (inpTotalW) {
+                inpTotalW.style.color = 'var(--accent-green)';
+                inpTotalW.style.borderColor = 'transparent';
+            }
 
             var codeSug = document.getElementById('codeSuggestions');
             if (codeSug) codeSug.style.display = 'none';
@@ -4852,6 +4999,9 @@
                     if (currentScanField === 'searchInput') {
                         handleSearch({ key: 'Enter', target: targetField });
                     }
+                    if (currentScanField === 'pallet' || currentScanField === 'inpPallet') {
+                        calculateWeightAndCheckLevel();
+                    }
                 }
                 closeScannerModal();
             }
@@ -4874,7 +5024,7 @@
 
             function _tryStart(cameraSource, onFail) {
                 _resetReader();
-                html5QrCode.start(cameraSource, config, _onScanSuccess, function () {})
+                html5QrCode.start(cameraSource, config, _onScanSuccess, function () { })
                     .then(function () {
                         _scannerStarting = false;
                         updateScannerStatus('Đưa mã vào khung hình để quét tự động');
@@ -4922,7 +5072,7 @@
                 html5QrCode = null;
                 try {
                     (_old.isScanning ? _old.stop() : Promise.resolve())
-                        .catch(function () {})
+                        .catch(function () { })
                         .finally(function () { _startCamera(); });
                 } catch (e) {
                     _startCamera();
@@ -4961,7 +5111,7 @@
                     console.log('Product list cached: ' + cachedProductList.length + ' items');
                     try {
                         localStorage.setItem('cachedProductList', JSON.stringify(res));
-                    } catch (e) {}
+                    } catch (e) { }
                 } else {
                     console.warn('prefetchProducts: getAllProducts returned no data');
                 }
@@ -5048,8 +5198,8 @@
                     div.style.borderBottom = '1px solid rgba(255,255,255,0.08)';
                     div.style.cursor = 'pointer';
                     div.style.transition = 'background 0.2s';
-                    div.onmouseenter = function() { div.style.background = 'rgba(33, 150, 243, 0.2)'; };
-                    div.onmouseleave = function() { div.style.background = 'transparent'; };
+                    div.onmouseenter = function () { div.style.background = 'rgba(33, 150, 243, 0.2)'; };
+                    div.onmouseleave = function () { div.style.background = 'transparent'; };
 
                     var displayTop = type === 'name' ? (p.productName || p.productCode) : (p.productCode || p.productName);
                     var displaySub = type === 'name' ? (p.productCode ? ('Mã: ' + p.productCode) : '') : (p.productName ? ('Tên: ' + p.productName) : '');
@@ -5058,7 +5208,7 @@
                     }
 
                     div.innerHTML = '<div style="color:var(--primary); font-weight: 500;">' + displayTop + '</div>' +
-                                    '<div style="font-size:11px; color:var(--text-gray); margin-top:2px;">' + displaySub + '</div>';
+                        '<div style="font-size:11px; color:var(--text-gray); margin-top:2px;">' + displaySub + '</div>';
 
                     div.onclick = function (e) {
                         e.stopPropagation();
@@ -5067,8 +5217,10 @@
                         document.getElementById('inpSpec').value = p.spec || '';
                         document.getElementById('inpRackStd').value = p.rackStd || '';
                         document.getElementById('inpUnit').value = p.unit || 'Thùng';
+                        currentProductWeight = parseFloat(p.weight) || 0;
                         list.style.display = 'none';
                         calculateQty();
+                        calculateWeightAndCheckLevel();
                     };
                     list.appendChild(div);
                 });
@@ -5095,6 +5247,126 @@
             var rack = parseFloat(document.getElementById('inpRackStd').value) || 0;
             if (spec > 0 && rack > 0) {
                 document.getElementById('inpQty').value = spec * rack;
+            }
+            calculateWeightAndCheckLevel();
+        }
+
+        var currentProductWeight = 0;
+
+        function calculateWeightAndCheckLevel() {
+            var qtyInput = document.getElementById('inpQty');
+            var palletInput = document.getElementById('inpPallet');
+            var codeInput = document.getElementById('inpProductCode');
+            var locInput = document.getElementById('inpLocation');
+
+            var qty = parseFloat(qtyInput ? qtyInput.value : 0) || 0;
+            var palletCode = (palletInput ? palletInput.value : '').trim().toUpperCase();
+            var codeVal = (codeInput ? codeInput.value : '').trim().toLowerCase();
+
+            // Nếu currentProductWeight chưa được set, tìm trong cachedProductList
+            var pWeight = currentProductWeight;
+            if (!pWeight && cachedProductList && cachedProductList.length > 0 && codeVal) {
+                var found = cachedProductList.find(function (p) {
+                    return (p.productCode && String(p.productCode).toLowerCase() === codeVal) ||
+                        (p.barcode && String(p.barcode).toLowerCase() === codeVal);
+                });
+                if (found && found.weight) {
+                    pWeight = parseFloat(found.weight) || 0;
+                    currentProductWeight = pWeight;
+                }
+            }
+
+            // 1. Tính trọng lượng vỏ Pallet (T: +25kg, K: +10kg)
+            var palletWeightKg = 0;
+            var palletDesc = 'Chưa có Pallet';
+            if (palletCode) {
+                if (palletCode.startsWith('T')) {
+                    palletWeightKg = 25;
+                    palletDesc = 'Pallet T (+25kg)';
+                } else if (palletCode.startsWith('K')) {
+                    palletWeightKg = 10;
+                    palletDesc = 'Pallet K (+10kg)';
+                } else {
+                    palletWeightKg = 0;
+                    palletDesc = 'Pallet khác (+0kg)';
+                }
+            }
+
+            // 2. Tính trọng lượng hàng (kg) và tổng trọng lượng pallet (kg)
+            // (pWeight lấy từ database Supabase đang ở đơn vị kg)
+            var goodsWeightKg = qty * pWeight;
+            var totalWeightKg = goodsWeightKg + palletWeightKg;
+            var totalWeightGram = totalWeightKg * 1000;
+
+            // 3. Cập nhật giao diện
+            var inpTotalWeight = document.getElementById('inpTotalWeight');
+            var lblDetail = document.getElementById('lblWeightDetail');
+            var warnBanner = document.getElementById('weightWarningBanner');
+            var warnText = document.getElementById('weightWarningText');
+
+            if (inpTotalWeight) {
+                if (qty > 0 || palletCode) {
+                    inpTotalWeight.value = totalWeightKg.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' kg (' + Math.round(totalWeightGram).toLocaleString('vi-VN') + ' g)';
+                } else {
+                    inpTotalWeight.value = '';
+                }
+            }
+
+            if (lblDetail) {
+                if (pWeight > 0 || palletWeightKg > 0) {
+                    var goodsKgFormatted = goodsWeightKg.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+                    var pKgFormatted = pWeight.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+                    lblDetail.textContent = 'Trọng lượng SP: ' + pKgFormatted + 'kg | Hàng: ' + goodsKgFormatted + 'kg | ' + palletDesc;
+                } else {
+                    lblDetail.textContent = palletCode ? palletDesc : '';
+                }
+            }
+
+            // 4. Kiểm tra giới hạn tải trọng tầng (T2..T7)
+            var loc = (locInput ? locInput.value : '').trim().toUpperCase();
+            var levelLimits = {
+                2: 1000,
+                3: 1000,
+                4: 800,
+                5: 500,
+                6: 500,
+                7: 500
+            };
+
+            var levelNum = null;
+            var tMatch = loc.match(/T([2-7])\b/i) || loc.match(/T([2-7])/i);
+            if (tMatch) {
+                levelNum = parseInt(tMatch[1], 10);
+            } else {
+                var dashParts = loc.split(/[-_]/);
+                for (var i = 0; i < dashParts.length; i++) {
+                    var part = dashParts[i].trim();
+                    if (/^[2-7]$/.test(part) || /^0[2-7]$/.test(part)) {
+                        levelNum = parseInt(part, 10);
+                        break;
+                    }
+                }
+            }
+
+            if (warnBanner && warnText) {
+                if (levelNum && levelLimits[levelNum] && totalWeightKg > levelLimits[levelNum] && (qty > 0 || palletWeight > 0)) {
+                    var limit = levelLimits[levelNum];
+                    var diff = (totalWeightKg - limit).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+                    warnText.innerHTML = 'Vị trí <b>' + loc + '</b> (Tầng <b>T' + levelNum + '</b>) chỉ cho phép tối đa <b>' + limit + ' kg</b>.<br>' +
+                        'Tổng trọng lượng hiện tại: <b>' + totalWeightKg.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' kg</b> (Vượt quá <b>' + diff + ' kg</b>).<br>' +
+                        '<span style="color: #ffcc80; font-size: 11px;">⚠️ Lưu ý: Hệ thống vẫn cho phép nhập nếu đây là trường hợp đặc biệt.</span>';
+                    warnBanner.style.display = 'block';
+                    if (inpTotalWeight) {
+                        inpTotalWeight.style.color = '#ff9800';
+                        inpTotalWeight.style.borderColor = 'var(--accent-orange)';
+                    }
+                } else {
+                    warnBanner.style.display = 'none';
+                    if (inpTotalWeight) {
+                        inpTotalWeight.style.color = 'var(--accent-green)';
+                        inpTotalWeight.style.borderColor = 'transparent';
+                    }
+                }
             }
         }
 
@@ -5142,8 +5414,19 @@
             const palletId = document.getElementById('inpPallet').value;
             const loc = document.getElementById('inpLocation').value;
             const productCode = document.getElementById('inpProductCode').value;
+            const qty = document.getElementById('inpQty') ? document.getElementById('inpQty').value : 0;
 
-            // Pre-Submit Import validation (Duplicate Pallet + RF Mismatch Check)
+            // Lấy trọng lượng Pallet hiện tại nếu có
+            var currentWeight = 0;
+            var inpTotalWeight = document.getElementById('inpTotalWeight');
+            if (inpTotalWeight && inpTotalWeight.value) {
+                var m = inpTotalWeight.value.match(/^([\d.,]+)\s*kg/i);
+                if (m) {
+                    currentWeight = parseFloat(m[1].replace(/\./g, '').replace(',', '.')) || 0;
+                }
+            }
+
+            // Pre-Submit Import validation (Duplicate Pallet + RF Mismatch + Weight Overload Check)
             showLoading(true);
             google.script.run.withSuccessHandler(function (res) {
                 console.log('validateImport response:', res);
@@ -5151,8 +5434,8 @@
                 if (res && res.success) {
                     if (res.duplicate) {
                         alert('Lỗi: Số Pallet "' + palletId + '" đã tồn tại ở vị trí ' + res.location + '. Vui lòng kiểm tra lại.');
-                    } else if (res.rfMismatch) {
-                        showRfWarning(res.productRf, res.locationRf, res.suggestedLocation);
+                    } else if (res.rfMismatch || res.weightOverload) {
+                        showSmartLocationWarning(res);
                     } else {
                         proceedToConfirm();
                     }
@@ -5162,28 +5445,66 @@
             }).withFailureHandler(function (err) {
                 showLoading(false);
                 alert('Lỗi kết nối: ' + err.message);
-            }).validateImport(palletId, loc, productCode);
+            }).validateImport(palletId, loc, productCode, qty, currentWeight);
         }
-        function showRfWarning(productRf, locationRf, suggestedLoc) {
+
+        function showSmartLocationWarning(res) {
+            var titleEl = document.getElementById('rfWarningTitle');
             var msgEl = document.getElementById('rfWarningMsg');
             var actionEl = document.getElementById('rfWarningActions');
             var currentLoc = document.getElementById('inpLocation').value;
 
-            var html = '<p style="margin-top:0;">Sản phẩm thuộc nhóm RF: <b style="color:var(--primary);">' + productRf + '</b></p>' +
-                '<p>Vị trí ' + currentLoc + ' được gán RF: <b style="color:var(--accent-orange);">' + locationRf + '</b></p>';
+            // 1. Đặt tiêu đề cảnh báo linh hoạt
+            if (titleEl) {
+                if (res.rfMismatch && res.weightOverload) {
+                    titleEl.textContent = 'Cảnh Báo Lệch RF & Quá Tải Tầng!';
+                } else if (res.weightOverload) {
+                    titleEl.textContent = 'Cảnh Báo Quá Tải Trọng Tầng!';
+                } else {
+                    titleEl.textContent = 'Cảnh Báo Lệch Nhóm RF!';
+                }
+            }
 
+            var html = '';
+
+            // 2. Chi tiết cảnh báo Lệch RF
+            if (res.rfMismatch) {
+                html += '<div style="background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid var(--accent-orange);">' +
+                    '<div style="font-size: 13px; color: var(--text-gray); margin-bottom: 2px;">Cảnh báo phân nhóm RF:</div>' +
+                    '<div>Sản phẩm thuộc nhóm: <b style="color:var(--primary);">' + (res.productRf || 'Không có') + '</b></div>' +
+                    '<div>Vị trí ' + currentLoc + ' gán nhóm: <b style="color:var(--accent-orange);">' + (res.locationRf || 'Không có') + '</b></div>' +
+                    '</div>';
+            }
+
+            // 3. Chi tiết cảnh báo Quá tải tầng kệ
+            if (res.weightOverload) {
+                var weightFormatted = (res.currentWeight || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+                var limitFormatted = (res.currentLimit || 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+                var overFormatted = ((res.currentWeight || 0) - (res.currentLimit || 0)).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+
+                html += '<div style="background: rgba(244,67,54,0.1); padding: 10px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #f44336;">' +
+                    '<div style="font-size: 13px; color: #ff8a80; font-weight: bold; margin-bottom: 2px;">Vượt tải trọng an toàn tầng:</div>' +
+                    '<div>Vị trí ' + currentLoc + ' (Tầng <b>T' + res.currentLevel + '</b>) chỉ chịu tối đa: <b>' + limitFormatted + ' kg</b></div>' +
+                    '<div>Trọng lượng Pallet: <b style="color:#ff5252;">' + weightFormatted + ' kg</b> (Vượt quá <b>' + overFormatted + ' kg</b>)</div>' +
+                    '</div>';
+            }
+
+            // 4. Khung gợi ý vị trí an toàn
             var actionHtml = '';
-
-            if (suggestedLoc) {
-                html += '<div style="background:rgba(0,230,118,0.1); border:1px solid var(--accent-green); padding:10px; border-radius:8px; margin-top:15px; color:#fff;">' +
-                    'Gợi ý vị trí trống cùng RF:<br>' +
-                    '<b style="font-size:16px; color:var(--accent-green);">' + suggestedLoc + '</b>' +
+            if (res.suggestedLocation) {
+                var maxLimitText = (res.suggestedLimit && res.suggestedLimit < 90000) ? ('Tải trọng tối đa: ' + res.suggestedLimit.toLocaleString('vi-VN') + ' kg') : 'Tải trọng sàn (Thoải mái)';
+                html += '<div style="background:rgba(0,230,118,0.12); border:1px solid var(--accent-green); padding:12px; border-radius:10px; margin-top:12px; color:#fff; text-align:center;">' +
+                    '<div style="font-size: 12px; color: var(--accent-green); text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">' +
+                    '<span class="material-icons-outlined" style="font-size: 14px; vertical-align: middle;">check_circle</span> Gợi ý vị trí an toàn (Đúng RF & Đạt tải trọng):</div>' +
+                    '<div style="font-size:18px; font-weight:bold; color:var(--accent-green); letter-spacing: 0.5px; margin: 4px 0;">' + res.suggestedLocation + '</div>' +
+                    '<div style="font-size: 12px; color: rgba(255,255,255,0.8);">' + (res.suggestedLevel ? ('Tầng <b>T' + res.suggestedLevel + '</b> | ') : '') + maxLimitText + '</div>' +
                     '</div>';
 
-                actionHtml += '<button class="btn-import" onclick="useSuggestedLocation(\'' + suggestedLoc + '\')" style="background:var(--accent-green); width:100%; color:white; font-weight:bold;">CHUYỂN SANG VỊ TRÍ GỢI Ý</button>';
+                actionHtml += '<button class="btn-import" onclick="useSuggestedLocation(\'' + res.suggestedLocation + '\')" style="background:var(--accent-green); width:100%; color:white; font-weight:bold; display: flex; align-items: center; justify-content: center; gap: 8px;">' +
+                    '<span class="material-icons-outlined" style="font-size: 18px;">check</span> CHUYỂN SANG VỊ TRÍ GỢI Ý</button>';
             } else {
-                html += '<div style="background:rgba(244,67,54,0.1); border:1px solid #f44336; padding:10px; border-radius:8px; margin-top:15px; color:#aaa; font-style:italic;">' +
-                    'Không tìm thấy vị trí nào khác trống có RF ' + productRf + '.' +
+                html += '<div style="background:rgba(244,67,54,0.1); border:1px solid #f44336; padding:10px; border-radius:8px; margin-top:12px; color:#aaa; font-style:italic; font-size: 13px;">' +
+                    'Không tìm thấy vị trí nào khác trống vừa có RF <b>' + (res.productRf || '') + '</b> vừa đủ tải trọng cho pallet này.' +
                     '</div>';
             }
 
@@ -5193,6 +5514,16 @@
             msgEl.innerHTML = html;
             actionEl.innerHTML = actionHtml;
             openModal('modal-rf-warning');
+        }
+
+        function showRfWarning(productRf, locationRf, suggestedLoc) {
+            showSmartLocationWarning({
+                rfMismatch: true,
+                weightOverload: false,
+                productRf: productRf,
+                locationRf: locationRf,
+                suggestedLocation: suggestedLoc
+            });
         }
 
         function useSuggestedLocation(suggestedLoc) {
@@ -5236,6 +5567,9 @@
                 document.getElementById('receiptCode').textContent = currentImportData.productCode;
                 document.getElementById('receiptName').textContent = currentImportData.productName;
                 document.getElementById('receiptQty').textContent = currentImportData.quantity + ' ' + currentImportData.unit;
+                var totalWVal = document.getElementById('inpTotalWeight') ? document.getElementById('inpTotalWeight').value : '';
+                var rcptWeightEl = document.getElementById('receiptWeight');
+                if (rcptWeightEl) rcptWeightEl.textContent = totalWVal || 'N/A';
                 document.getElementById('receiptLot').textContent = currentImportData.lot;
                 document.getElementById('receiptExpiry').textContent = currentImportData.expiry;
 
