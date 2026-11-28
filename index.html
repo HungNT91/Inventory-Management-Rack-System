@@ -390,6 +390,62 @@
             cursor: pointer;
         }
 
+        /* Overdue Pending Notification Bell & Badge */
+        .notification-btn-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #FF5252;
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 1px 5px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 14px;
+            min-width: 16px;
+            text-align: center;
+            border: 2px solid var(--bg-dark);
+            box-shadow: 0 0 8px rgba(255, 82, 82, 0.7);
+            animation: pulse-badge 2s infinite;
+        }
+
+        @keyframes pulse-badge {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.18);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .ticket-orange {
+            border-left-color: #FF9800;
+            background: rgba(255, 152, 0, 0.08);
+            border: 1px solid rgba(255, 152, 0, 0.25);
+            border-left: 4px solid #FF9800;
+        }
+
+        /* Ẩn thanh cuộn nhưng vẫn cho phép vuốt / kéo lên xuống */
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
         /* Search Bar Input (Mock) */
         .search-mock {
             background: var(--card-dark);
@@ -1263,16 +1319,47 @@
                         </div>
                         <div class="header-text">
                             <h2 id="homeUserName">NGUYỄN VĂN A</h2>
-                            <p>Quản lý kho</p>
+                            <p id="homeUserRole">Quản lý kho</p>
                         </div>
                     </div>
                     <div class="header-actions">
                         <button class="icon-btn" onclick="toggleTheme()" title="Theme">
                             <span class="material-icons-outlined">light_mode</span>
                         </button>
-                        <button class="icon-btn" title="Notification">
-                            <span class="material-icons-outlined">notifications</span>
-                        </button>
+                        <div class="notification-btn-wrapper" id="notificationBtnWrapper" style="display: none;">
+                            <button class="icon-btn" id="btnPendingNotification" onclick="openOverduePendingModal()"
+                                title="Phiếu nhập tồn đọng quá ngày" style="border-color: rgba(255, 152, 0, 0.4);">
+                                <span class="material-icons-outlined" style="color: #FF9800;">notifications</span>
+                                <span class="notification-badge" id="badgePendingCount" style="display: none;">0</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overdue Pending Imports Banner (For Managers) -->
+                <div id="overduePendingBanner" class="dashboard-card"
+                    style="display: none; background: linear-gradient(135deg, rgba(255, 152, 0, 0.15) 0%, rgba(244, 67, 54, 0.15) 100%); border: 1px solid rgba(255, 152, 0, 0.5); cursor: pointer; margin-bottom: 20px; padding: 14px 16px;"
+                    onclick="openOverduePendingModal()">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div class="stat-icon-circle"
+                                style="background: rgba(255, 152, 0, 0.2); color: #FF9800; min-width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                <span class="material-icons-outlined" style="font-size: 24px;">pending_actions</span>
+                            </div>
+                            <div>
+                                <div
+                                    style="font-weight: 700; font-size: 13px; color: #FFB74D; display: flex; align-items: center; gap: 6px;">
+                                    CẢNH BÁO PHIẾU TỒN ĐỌNG
+                                    <span id="bannerPendingBadge"
+                                        style="background: #FF5252; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px;">0</span>
+                                </div>
+                                <div id="overduePendingBannerText"
+                                    style="font-size: 12px; color: var(--text-gray); margin-top: 2px;">
+                                    Có phiếu nhập chưa hoàn thành từ các ngày trước
+                                </div>
+                            </div>
+                        </div>
+                        <span class="material-icons-outlined" style="color: #FF9800;">chevron_right</span>
                     </div>
                 </div>
 
@@ -1355,10 +1442,10 @@
                             Hàng Nhu Cầu
                         </div>
                         <span class="material-icons-outlined arrow-icon"
-                            style="color: var(--text-gray); transition: transform 0.3s;">expand_less</span>
+                            style="color: var(--text-gray); transition: transform 0.3s;">expand_more</span>
                     </div>
 
-                    <div class="card-content" style="display: block;">
+                    <div class="card-content" style="display: none;">
                         <div class="stats-grid">
                             <!-- Kho 1 -->
                             <div class="stat-box" style="border-color: rgba(33, 150, 243, 0.3);"
@@ -1599,6 +1686,53 @@
             </div>
             <div id="demandLocList" style="flex:1; overflow-y:auto; padding:20px;">
                 <!-- Content -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 1.3 OVERDUE PENDING IMPORTS MODAL (FOR MANAGERS) -->
+    <div id="modal-overdue-pending-imports" class="modal-overlay">
+        <div class="modal-container no-scrollbar"
+            style="max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;">
+            <div class="modal-header" style="flex-shrink: 0; padding-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="material-icons-outlined"
+                        style="color: #FF9800; font-size: 24px;">pending_actions</span>
+                    <span class="modal-title" style="color: #FFB74D; font-size: 16px;">Phiếu Nhập Tồn Đọng</span>
+                    <span id="overdueModalCountBadge"
+                        style="background: rgba(255, 152, 0, 0.2); color: #FF9800; border: 1px solid rgba(255, 152, 0, 0.4); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px;">0
+                        phiếu</span>
+                </div>
+                <span class="material-icons-outlined" onclick="closeModal('modal-overdue-pending-imports')"
+                    style="color: var(--text-gray); cursor: pointer;">close</span>
+            </div>
+
+            <!-- Action & Subtitle Bar -->
+            <div
+                style="padding: 12px 16px; background: rgba(0,0,0,0.25); border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--border-dark); flex-shrink: 0;">
+                <div style="font-size: 12px; color: var(--text-gray); margin-bottom: 10px; line-height: 1.4;">
+                    <span class="material-icons-outlined"
+                        style="font-size: 14px; vertical-align: -2px; color: #FF9800;">info</span>
+                    Các phiếu nhập ở trạng thái <b>"Chờ"</b> từ các ngày trước chưa chuyển sang <b>"Hoàn thành"</b>.
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="btn-import" onclick="downloadOverduePendingImports()"
+                        style="flex: 1; min-width: 170px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #00E676; color: #000; font-weight: 700; padding: 8px 12px; border-radius: 8px; font-size: 12px; border: none; cursor: pointer; box-shadow: 0 2px 8px rgba(0,230,118,0.25);">
+                        <span class="material-icons-outlined" style="font-size: 18px;">file_download</span>
+                        TẢI EXCEL / CSV
+                    </button>
+                    <button onclick="refreshOverduePendingImports(true)"
+                        style="display: flex; align-items: center; gap: 4px; background: var(--card-dark); color: var(--text-white); border: 1px solid var(--border-dark); padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;">
+                        <span class="material-icons-outlined" id="spinOverdue" style="font-size: 16px;">refresh</span>
+                        Làm mới
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable List of Overdue Imports -->
+            <div id="overdueImportsList" class="no-scrollbar"
+                style="flex: 1; overflow-y: auto; padding-bottom: 20px; cursor: grab; user-select: none;">
+                <!-- Tickets will be injected here -->
             </div>
         </div>
     </div>
@@ -2432,6 +2566,48 @@
                 });
             } catch (e) {
                 console.error("getTodayConfirmedImports error:", e);
+                return [];
+            }
+        }
+
+        async function getOverduePendingImports() {
+            try {
+                var startOfToday = new Date();
+                startOfToday.setHours(0, 0, 0, 0);
+
+                const { data, error } = await supabase
+                    .from('transaction_history')
+                    .select('*')
+                    .ilike('action_type', '%NHẬP%')
+                    .or('status.eq.Chờ,status.ilike.%chờ%,status.eq.draft')
+                    .lt('transaction_time', startOfToday.toISOString())
+                    .order('transaction_time', { ascending: false });
+
+                if (error) throw error;
+
+                return (data || []).map(function (row, index) {
+                    return {
+                        id: new Date(row.transaction_time).getTime() + index,
+                        dbId: row.id,
+                        date: row.transaction_time,
+                        action: String(row.action_type || 'NHẬP HÀNG').trim(),
+                        productCode: String(row.product_code || '').trim(),
+                        productName: String(row.product_name || '').trim(),
+                        quantity: row.quantity,
+                        unit: String(row.unit || '').trim(),
+                        spec: String(row.specification || '').trim(),
+                        staff: String(row.employee_name || '').trim(),
+                        status: 'draft',
+                        rawStatus: String(row.status || 'Chờ').trim(),
+                        lot: String(row.lot || '').trim(),
+                        expiry: row.expiry_date ? formatDateDDMMYYYY(new Date(row.expiry_date)) : '',
+                        pallet: String(row.pallet_code || '').trim(),
+                        location: String(row.location || '').trim(),
+                        note: String(row.note || '').trim()
+                    };
+                });
+            } catch (e) {
+                console.error("getOverduePendingImports error:", e);
                 return [];
             }
         }
@@ -3481,7 +3657,8 @@
                             "getLocationDetails", "getProductByBarcode", "getFilterOptions",
                             "getEmptyLocationList", "getOccupiedLocationList", "uploadUserAvatar",
                             "validateImport", "exportInventoryReport", "exportEmptyLocationReport",
-                            "getTransactionHistory", "getAllProducts", "searchProductByName", "searchProductByCode"
+                            "getTransactionHistory", "getAllProducts", "searchProductByName", "searchProductByCode",
+                            "getOverduePendingImports"
                         ];
 
                         methods.forEach(function (methodName) {
@@ -3601,6 +3778,10 @@
         var isFetchingProducts = false; // [NEW] Prevent double fetch
         var isExporting = false; // [FIX] Chặn double-submit khi xuất hàng
 
+        // [OVERDUE] Global state for overdue pending imports
+        var overdueImports = []; // Danh sách phiếu chờ tồn đọng
+        var hasAutoOpenedOverdueModal = false; // Chỉ popup tự động 1 lần/phiên
+
         // [NEW] Load Cache from LocalStorage immediately
         try {
             var storedEmpty = localStorage.getItem('cachedEmptyItems');
@@ -3627,6 +3808,7 @@
 
         // --- LOADING & SESSION LOGIC ---
         window.onload = function () {
+            hasAutoOpenedOverdueModal = false;
             checkSession();
         };
 
@@ -3683,6 +3865,7 @@
                 if (res.success) {
                     currentUser = res.user;
                     localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    hasAutoOpenedOverdueModal = false;
 
                     document.getElementById('login-container').style.display = 'none';
                     // Start App Flow
@@ -3704,6 +3887,7 @@
         function performLogout() {
             if (confirm('Bạn có chắc chắn muốn đăng xuất?')) {
                 localStorage.removeItem('currentUser');
+                hasAutoOpenedOverdueModal = false;
                 location.reload();
             }
         }
@@ -3717,6 +3901,7 @@
             var avatarId = currentUser.avatar;
 
             if (document.getElementById('homeUserName')) document.getElementById('homeUserName').textContent = name.toUpperCase();
+            if (document.getElementById('homeUserRole')) document.getElementById('homeUserRole').textContent = role;
             if (document.getElementById('profileName')) document.getElementById('profileName').textContent = name;
 
             if (document.getElementById('profileContactInfo')) {
@@ -3884,6 +4069,7 @@
                                 screen.style.display = 'none';
                                 app.style.display = 'flex';
                                 loadDemandItems();
+                                checkAndNotifyOverduePendingImports(true);
                             }, 500);
                         }, 500);
                     }).withFailureHandler(function (err) {
@@ -3895,6 +4081,7 @@
                                 screen.style.display = 'none';
                                 app.style.display = 'flex';
                                 loadDemandItems();
+                                checkAndNotifyOverduePendingImports(true);
                             }, 500);
                         }, 500);
                     }).getTodayConfirmedImports();
@@ -5793,6 +5980,7 @@
                     }
                     updateTodayCard();
                     updateExportTodayCard();
+                    checkAndNotifyOverduePendingImports(false);
                     if (callback) callback();
                 } catch (err) {
                     console.error('Error processing refreshed today data:', err);
@@ -5979,6 +6167,300 @@
                 alert("Lỗi khi mở lại phiếu: " + err.message);
             }
         }
+
+        // ============================================================
+        // [OVERDUE PENDING IMPORTS] - Toàn bộ logic tính năng
+        // ============================================================
+
+        /**
+         * isManagerRole: kiểm tra user hiện tại có phải Quản lý không.
+         * Chấp nhận nhiều dạng: "Quản lý", "quan ly", "admin", "manager"...
+         */
+        function isManagerRole() {
+            if (!currentUser) return false;
+            var role = String(currentUser.role || '').toLowerCase().trim();
+            return role.indexOf('qu') !== -1 || role === 'admin' || role === 'manager' || role.indexOf('manager') !== -1;
+        }
+
+        /**
+         * checkAndNotifyOverduePendingImports:
+         * Gọi sau khi app hiện ra. Chỉ chạy cho Quản lý.
+         * autoOpen=true => popup tự động 1 lần duy nhất; false => chỉ cập nhật badge/banner.
+         */
+        function checkAndNotifyOverduePendingImports(autoOpen) {
+            if (!isManagerRole()) return;
+
+            google.script.run.withSuccessHandler(function (data) {
+                try {
+                    overdueImports = data || [];
+                    _updateOverdueUI();
+                    if (autoOpen && !hasAutoOpenedOverdueModal && overdueImports.length > 0) {
+                        hasAutoOpenedOverdueModal = true;
+                        setTimeout(function () {
+                            openOverduePendingModal();
+                        }, 600);
+                    }
+                } catch (e) {
+                    console.error('checkAndNotifyOverduePendingImports error:', e);
+                }
+            }).withFailureHandler(function (err) {
+                console.error('getOverduePendingImports failed:', err);
+            }).getOverduePendingImports();
+        }
+
+        /**
+         * _updateOverdueUI: Cập nhật banner, chuông & badge dựa theo overdueImports.
+         */
+        function _updateOverdueUI() {
+            var count = overdueImports.length;
+            var banner = document.getElementById('overduePendingBanner');
+            var wrapper = document.getElementById('notificationBtnWrapper');
+            var badge = document.getElementById('badgePendingCount');
+            var bannerBadge = document.getElementById('bannerPendingBadge');
+            var bannerText = document.getElementById('overduePendingBannerText');
+
+            if (!isManagerRole()) {
+                if (banner) banner.style.display = 'none';
+                if (wrapper) wrapper.style.display = 'none';
+                return;
+            }
+
+            if (count > 0) {
+                // Hiển thị banner cảnh báo
+                if (banner) banner.style.display = 'block';
+                if (bannerBadge) bannerBadge.textContent = count + ' phiếu';
+                if (bannerText) {
+                    // Lấy ngày cũ nhất
+                    var dates = overdueImports.map(function (r) { return new Date(r.date); });
+                    dates.sort(function (a, b) { return a - b; });
+                    var oldest = dates[0];
+                    var oldestStr = oldest.getDate().toString().padStart(2, '0') + '/' + (oldest.getMonth() + 1).toString().padStart(2, '0') + '/' + oldest.getFullYear();
+                    bannerText.textContent = count + ' phiếu chờ tồn đọng, từ ngày ' + oldestStr + ' chưa hoàn thành';
+                }
+
+                // Hiển thị chuông với badge
+                if (wrapper) wrapper.style.display = 'inline-block';
+                if (badge) {
+                    badge.textContent = count > 99 ? '99+' : count;
+                    badge.style.display = 'block';
+                }
+            } else {
+                if (banner) banner.style.display = 'none';
+                if (wrapper) wrapper.style.display = 'none';
+                if (badge) badge.style.display = 'none';
+            }
+        }
+
+        /**
+         * openOverduePendingModal: Mở modal danh sách phiếu tồn đọng.
+         * Có thể gọi từ nút chuông hoặc banner, hoặc tự động sau login.
+         */
+        function openOverduePendingModal() {
+            openModal('modal-overdue-pending-imports');
+            _renderOverdueList();
+        }
+
+        /**
+         * refreshOverduePendingImports: Làm mới dữ liệu từ Supabase rồi re-render.
+         * forceRefresh=true => luôn fetch lại.
+         */
+        var isRefreshingOverdue = false;
+        function refreshOverduePendingImports(forceRefresh) {
+            if (isRefreshingOverdue) return;
+            isRefreshingOverdue = true;
+            var spinIcon = document.getElementById('spinOverdue');
+            if (spinIcon) spinIcon.style.animation = 'spin 1s infinite linear';
+
+            google.script.run.withSuccessHandler(function (data) {
+                isRefreshingOverdue = false;
+                if (spinIcon) spinIcon.style.animation = '';
+                overdueImports = data || [];
+                _updateOverdueUI();
+                _renderOverdueList();
+            }).withFailureHandler(function (err) {
+                isRefreshingOverdue = false;
+                if (spinIcon) spinIcon.style.animation = '';
+                console.error('refreshOverduePendingImports error:', err);
+            }).getOverduePendingImports();
+        }
+
+        /**
+         * _renderOverdueList: Render danh sách phiếu tồn đọng vào modal.
+         */
+        function _renderOverdueList() {
+            var container = document.getElementById('overdueImportsList');
+            var countBadge = document.getElementById('overdueModalCountBadge');
+            if (!container) return;
+
+            var count = overdueImports.length;
+            if (countBadge) countBadge.textContent = count + ' phiếu';
+
+            if (count === 0) {
+                container.innerHTML =
+                    '<div style="text-align: center; padding: 50px 20px; color: var(--text-gray);">' +
+                    '<span class="material-icons-outlined" style="font-size: 48px; color: #00E676; display: block; margin-bottom: 12px;">check_circle</span>' +
+                    '<div style="font-size: 14px; color: #00E676; font-weight: 700;">Không có phiếu tồn đọng!</div>' +
+                    '<div style="font-size: 12px; margin-top: 6px;">Tất cả phiếu nhập đã được hoàn thành.</div>' +
+                    '</div>';
+                return;
+            }
+
+            // Nhóm theo ngày
+            var byDate = {};
+            overdueImports.forEach(function (item) {
+                var d = new Date(item.date);
+                var key = d.getDate().toString().padStart(2, '0') + '/' + (d.getMonth() + 1).toString().padStart(2, '0') + '/' + d.getFullYear();
+                if (!byDate[key]) byDate[key] = [];
+                byDate[key].push(item);
+            });
+
+            var html = '';
+            var now = new Date();
+            Object.keys(byDate).sort(function (a, b) {
+                // Sort mới nhất trước
+                var da = a.split('/'), db = b.split('/');
+                return new Date(db[2], db[1] - 1, db[0]) - new Date(da[2], da[1] - 1, da[0]);
+            }).forEach(function (dateKey) {
+                var items = byDate[dateKey];
+                var parts = dateKey.split('/');
+                var d = new Date(parts[2], parts[1] - 1, parts[0]);
+                var daysAgo = Math.floor((now - d) / (1000 * 60 * 60 * 24));
+                var ageColor = daysAgo >= 7 ? '#FF5252' : (daysAgo >= 3 ? '#FF9800' : '#FFB74D');
+                var ageLabel = daysAgo === 1 ? 'Hôm qua' : (daysAgo + ' ngày trước');
+                if (daysAgo === 0) ageLabel = 'Hôm nay';
+
+                html += '<div style="padding: 10px 16px 6px 16px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+                    '<span style="font-weight:700; font-size:12px; color:' + ageColor + ';">' +
+                    '<span class="material-icons-outlined" style="font-size:14px; vertical-align:-2px;">calendar_today</span>' +
+                    ' ' + dateKey + '</span>' +
+                    '<span style="font-size:10px; background: rgba(255,152,0,0.15); color:' + ageColor + '; padding: 2px 8px; border-radius:10px; border:1px solid rgba(255,152,0,0.3);">' +
+                    ageLabel + ' • ' + items.length + ' phiếu</span>' +
+                    '</div>';
+
+                items.forEach(function (item) {
+                    html += '<div class="ticket-card ticket-orange" style="margin-bottom: 6px;">' +
+                        '<div style="display:flex; justify-content:space-between; align-items:flex-start;">' +
+                        '<div style="flex:1; min-width:0;">' +
+                        '<div style="font-weight:700; font-size:12px; color:#FFB74D;">' + item.action + '</div>' +
+                        '<div style="font-size:11px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + (item.productName || '—') + '</div>' +
+                        '<div style="font-size:10px; margin-top:4px; color: var(--text-gray);">' +
+                        '<b>Pallet:</b> ' + (item.pallet || 'N/A') +
+                        ' | <b>Qty:</b> ' + (item.quantity || 0) + ' ' + (item.unit || '') +
+                        ' | <b>Vị trí:</b> ' + (item.location || '—') +
+                        '</div>' +
+                        '<div style="font-size:10px; margin-top:2px; color: var(--text-gray);">' +
+                        '<b>Mã SP:</b> ' + (item.productCode || '—') + ' | <b>NV:</b> ' + (item.staff || '—') +
+                        '</div>' +
+                        '</div>' +
+                        '<div style="flex-shrink:0; margin-left:8px;">' +
+                        '<span style="font-size:10px; background: rgba(255,152,0,0.2); color:#FF9800; padding:2px 6px; border-radius:8px; border:1px solid rgba(255,152,0,0.4);">' + item.rawStatus + '</span>' +
+                        '</div>' +
+                        '</div>' +
+                        '</div>';
+                });
+
+                html += '</div>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        /**
+         * downloadOverduePendingImports: Tải file CSV danh sách phiếu tồn đọng.
+         */
+        function downloadOverduePendingImports() {
+            if (!overdueImports || overdueImports.length === 0) {
+                alert('Không có phiếu tồn đọng để tải.');
+                return;
+            }
+
+            try {
+                var BOM = '\uFEFF'; // UTF-8 BOM để Excel đọc đúng tiếng Việt
+                var headers = ['STT', 'Ngày Tạo', 'Mã SP', 'Tên SP', 'Pallet', 'Vị Trí', 'Số Lượng', 'Đơn Vị', 'Lot', 'HSD', 'Nhân Viên', 'Trạng Thái', 'Ghi Chú'];
+
+                function csvEscape(val) {
+                    var s = String(val === null || val === undefined ? '' : val);
+                    if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) {
+                        s = '"' + s.replace(/"/g, '""') + '"';
+                    }
+                    return s;
+                }
+
+                var rows = [headers.map(csvEscape).join(',')];
+                overdueImports.forEach(function (item, idx) {
+                    var d = new Date(item.date);
+                    var dateStr = d.getDate().toString().padStart(2, '0') + '/' + (d.getMonth() + 1).toString().padStart(2, '0') + '/' + d.getFullYear() + ' ' + d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
+                    rows.push([
+                        idx + 1,
+                        dateStr,
+                        item.productCode,
+                        item.productName,
+                        item.pallet,
+                        item.location,
+                        item.quantity,
+                        item.unit,
+                        item.lot,
+                        item.expiry,
+                        item.staff,
+                        item.rawStatus,
+                        item.note
+                    ].map(csvEscape).join(','));
+                });
+
+                var csvContent = BOM + rows.join('\r\n');
+                var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                var url = window.URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                var now = new Date();
+                var ts = now.getFullYear() + (now.getMonth() + 1).toString().padStart(2, '0') + now.getDate().toString().padStart(2, '0') + '_' + now.getHours().toString().padStart(2, '0') + now.getMinutes().toString().padStart(2, '0');
+                link.href = url;
+                link.download = 'Phieu_Cho_Ton_Dong_' + ts + '.csv';
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                setTimeout(function () {
+                    document.body.removeChild(link);
+                    window.URL.revokeObjectURL(url);
+                }, 100);
+            } catch (err) {
+                console.error('downloadOverduePendingImports error:', err);
+                alert('Lỗi khi tạo file: ' + err.message);
+            }
+        }
+
+        // Cập nhật checkSession để reset flag khi load lại trang đã được xử lý trong window.onload
+
+        // Hỗ trợ kéo chuột lên xuống trên danh sách phiếu tồn đọng (ẩn thanh cuộn)
+        (function enableDragScrollOverdue() {
+            var el = document.getElementById('overdueImportsList');
+            if (!el) return;
+            var isDown = false;
+            var startY = 0;
+            var scrollTop = 0;
+
+            el.addEventListener('mousedown', function (e) {
+                isDown = true;
+                el.style.cursor = 'grabbing';
+                startY = e.pageY - el.offsetTop;
+                scrollTop = el.scrollTop;
+            });
+            el.addEventListener('mouseleave', function () {
+                isDown = false;
+                el.style.cursor = 'grab';
+            });
+            el.addEventListener('mouseup', function () {
+                isDown = false;
+                el.style.cursor = 'grab';
+            });
+            el.addEventListener('mousemove', function (e) {
+                if (!isDown) return;
+                e.preventDefault();
+                var y = e.pageY - el.offsetTop;
+                var walk = (y - startY) * 1.2;
+                el.scrollTop = scrollTop - walk;
+            });
+        })();
 
     </script>
 </body>
